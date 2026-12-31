@@ -6,6 +6,10 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
+    triggers{
+	pollSCM('H/5 * * * *')
+    }
+
     stages {
         stage('拉取代码') {
             steps {
