@@ -35,6 +35,14 @@ pipeline {
                 '''
             }
         }
+	stage('部署测试环境') {
+   		 when {
+       			 branch 'main'
+   		 }
+   		 steps {
+        		echo '只有 main 分支才部署'
+    		 }
+	}
 
         stage('归档测试报告') {
             steps {
