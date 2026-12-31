@@ -1,4 +1,4 @@
-from calculator import add
+from calculator import add, mul
 
 def test_add():
     assert add(1,24) == 25
