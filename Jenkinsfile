@@ -16,7 +16,7 @@ pipeline {
                 checkout scm
             }
         }
-
+}
       stages {
         stage('安装依赖') {
             steps {
@@ -29,6 +29,7 @@ pipeline {
                 '''
             }
         }
+}
 
         stage('代码检查') {
             steps {
