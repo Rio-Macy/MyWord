@@ -17,51 +17,63 @@ pipeline {
             }
         }
 
+      stages {
         stage('安装依赖') {
             steps {
                 sh '''
+                    set -euxo pipefail
                     python3 -m venv .venv
                     . .venv/bin/activate
-                    pip install -r requirements.txt
+                    python -m pip install --upgrade pip
+                    python -m pip install -r requirements-dev.txt
                 '''
             }
         }
 
-        stage('运行测试') {
+        stage('代码检查') {
             steps {
                 sh '''
                     . .venv/bin/activate
-                    pytest --junitxml=report.xml
+                    ruff check .
                 '''
             }
         }
-	stage('部署测试环境') {
-   		 when {
-       			 branch 'main'
-   		 }
-   		 steps {
-        		echo '只有 main 分支才部署'
-    		 }
-	}
 
-        stage('归档测试报告') {
+        stage('单元测试') {
             steps {
-                archiveArtifacts artifacts: 'report.xml',
-                                 allowEmptyArchive: true
+                sh '''
+                    . .venv/bin/activate
+                    python -m pytest \
+                        --junitxml=report.xml \
+                        --cov=. \
+                        --cov-report=xml
+                '''
             }
         }
-    }
 
+        stage('构建产物') {
+            steps {
+                sh '''
+                    . .venv/bin/activate
+                    python -m build
+                '''
+            }
+        }
+    } 
     post {
         always {
             junit allowEmptyResults: true, testResults: 'report.xml'
-        }
-        failure {
-            echo '测试失败，本次构建标记为红色'
+
+            archiveArtifacts(
+                artifacts: 'report.xml,coverage.xml,dist/*.whl',
+                allowEmptyArchive: true
+            )
         }
         success {
-            echo '测试通过，本次构建标记为绿色'
+            echo 'CI 全部通过'
         }
-    }
-}
+        failure {
+            echo 'CI 失败，请查看第一个报错阶段'
+        }
+    }}
 
